@@ -1,0 +1,1 @@
+Minimalist 2D slingshot jumping game with calm visuals

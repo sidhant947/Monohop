@@ -381,8 +381,8 @@ class MonohopPainter extends CustomPainter {
 
       if (pillar.landingGlow > 0.0) {
         final glowPaint = Paint()
-          ..color = palette.targetRing.withValues(alpha: pillar.landingGlow * 0.48)
-          ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 8.0);
+          ..color =
+              palette.targetRing.withValues(alpha: pillar.landingGlow * 0.36);
         canvas.drawRect(
           Rect.fromLTWH(screenX - 2.0, pillar.topY - 2.0, pillar.width + 4.0, 10.0),
           glowPaint,

@@ -65,26 +65,31 @@ class _GameScreenState extends State<GameScreen>
           final hudScoreSize = (constraints.maxHeight * 0.095).clamp(32.0, 52.0);
           final hintBottomPad =
               (constraints.maxHeight * 0.04).clamp(12.0, 28.0);
-          return ListenableBuilder(
-            listenable: _engine,
-            builder: (context, _) {
-              final palette = _engine.activePalette;
-              return Stack(
-                fit: StackFit.expand,
-                children: [
-                  GestureDetector(
-                    behavior: HitTestBehavior.opaque,
-                    onPanStart: (details) =>
-                        _engine.startAim(details.localPosition),
-                    onPanUpdate: (details) =>
-                        _engine.updateAim(details.localPosition),
-                    onPanEnd: (_) => _engine.releaseAim(),
-                    onPanCancel: () => _engine.cancelAim(),
-                    child: CustomPaint(
-                      painter: MonohopPainter(engine: _engine),
-                      size: constraints.biggest,
-                    ),
+          return Stack(
+            fit: StackFit.expand,
+            children: [
+              GestureDetector(
+                behavior: HitTestBehavior.opaque,
+                onPanStart: (details) =>
+                    _engine.startAim(details.localPosition),
+                onPanUpdate: (details) =>
+                    _engine.updateAim(details.localPosition),
+                onPanEnd: (_) => _engine.releaseAim(),
+                onPanCancel: () => _engine.cancelAim(),
+                child: RepaintBoundary(
+                  child: CustomPaint(
+                    painter: MonohopPainter(engine: _engine),
+                    size: constraints.biggest,
                   ),
+                ),
+              ),
+              ListenableBuilder(
+                listenable: _engine,
+                builder: (context, _) {
+                  final palette = _engine.activePalette;
+                  return Stack(
+                    fit: StackFit.expand,
+                    children: [
                   if (_engine.phase != GamePhase.menu &&
                       _engine.phase != GamePhase.gameOver)
                     SafeArea(
@@ -278,9 +283,11 @@ class _GameScreenState extends State<GameScreen>
                       onRestart: _engine.restart,
                       onMainMenu: _engine.returnToMenu,
                     ),
-                ],
-              );
-            },
+                    ],
+                  );
+                },
+              ),
+            ],
           );
         },
       ),

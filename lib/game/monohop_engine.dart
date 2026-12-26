@@ -1,3 +1,4 @@
+import 'dart:collection';
 import 'dart:math';
 
 import 'package:flutter/foundation.dart';
@@ -141,19 +142,39 @@ class MonohopEngine extends ChangeNotifier {
     return null;
   }
 
-  List<Pillar> get pillars => List.unmodifiable(_pillars);
-  List<DustParticle> get particles => List.unmodifiable(_particles);
-  List<BackgroundPillar> get bgPillars => List.unmodifiable(_bgPillars);
-  List<RippleEffect> get ripples => List.unmodifiable(_ripples);
-  List<FloatingFeedback> get feedbacks => List.unmodifiable(_feedbacks);
-  List<TrailPoint> get trail => List.unmodifiable(_trail);
-  List<BurstParticle> get bursts => List.unmodifiable(_bursts);
-  List<LightBeam> get lightBeams => List.unmodifiable(_lightBeams);
-  List<ShootingStar> get shootingStars => List.unmodifiable(_shootingStars);
-  List<WeatherParticle> get weather => List.unmodifiable(_weather);
-  List<Firefly> get fireflies => List.unmodifiable(_fireflies);
-  List<SkyBird> get birds => List.unmodifiable(_birds);
-  List<SkyWave> get skyWaves => List.unmodifiable(_skyWaves);
+  late final List<Pillar> _pillarsView = UnmodifiableListView(_pillars);
+  late final List<DustParticle> _particlesView =
+      UnmodifiableListView(_particles);
+  late final List<BackgroundPillar> _bgPillarsView =
+      UnmodifiableListView(_bgPillars);
+  late final List<RippleEffect> _ripplesView = UnmodifiableListView(_ripples);
+  late final List<FloatingFeedback> _feedbacksView =
+      UnmodifiableListView(_feedbacks);
+  late final List<TrailPoint> _trailView = UnmodifiableListView(_trail);
+  late final List<BurstParticle> _burstsView = UnmodifiableListView(_bursts);
+  late final List<LightBeam> _lightBeamsView =
+      UnmodifiableListView(_lightBeams);
+  late final List<ShootingStar> _shootingStarsView =
+      UnmodifiableListView(_shootingStars);
+  late final List<WeatherParticle> _weatherView =
+      UnmodifiableListView(_weather);
+  late final List<Firefly> _firefliesView = UnmodifiableListView(_fireflies);
+  late final List<SkyBird> _birdsView = UnmodifiableListView(_birds);
+  late final List<SkyWave> _skyWavesView = UnmodifiableListView(_skyWaves);
+
+  List<Pillar> get pillars => _pillarsView;
+  List<DustParticle> get particles => _particlesView;
+  List<BackgroundPillar> get bgPillars => _bgPillarsView;
+  List<RippleEffect> get ripples => _ripplesView;
+  List<FloatingFeedback> get feedbacks => _feedbacksView;
+  List<TrailPoint> get trail => _trailView;
+  List<BurstParticle> get bursts => _burstsView;
+  List<LightBeam> get lightBeams => _lightBeamsView;
+  List<ShootingStar> get shootingStars => _shootingStarsView;
+  List<WeatherParticle> get weather => _weatherView;
+  List<Firefly> get fireflies => _firefliesView;
+  List<SkyBird> get birds => _birdsView;
+  List<SkyWave> get skyWaves => _skyWavesView;
 
   GamePalette get activePalette => GamePalette.lerp(
         monohopPalettes[_previousPaletteIndex],

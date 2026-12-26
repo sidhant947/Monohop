@@ -69,19 +69,17 @@ class ProceduralSoundService implements SoundService {
   ];
 
   final AudioPlayer _ambientPlayer = AudioPlayer();
-  final List<AudioPlayer> _sfxPool = List.generate(4, (_) => AudioPlayer());
-  int _sfxIndex = 0;
+  final Map<Uint8List, AudioPlayer> _sfxPlayers = {};
+  late final AudioContext _audioContext;
   bool _muted = false;
   bool _ambientStarted = false;
   bool _disposed = false;
-  int _currentMood = 0;
 
   late final List<Uint8List> _chimes;
   late final Uint8List _standardLanding;
   late final Uint8List _whoosh;
   late final Uint8List _milestone;
   late final Uint8List _gameOver;
-  late final List<Uint8List> _ambientMoods;
 
   @override
   bool get isMuted => _muted;
@@ -93,34 +91,24 @@ class ProceduralSoundService implements SoundService {
     _whoosh = _buildWhooshWav();
     _milestone = _buildChordWav([523.25, 783.99, 1174.66], 1.1);
     _gameOver = _buildSoftThudWav(220.0, 130.0, 0.55, 0.28);
-    _ambientMoods = [
-      _buildAmbientWav(130.81, 196.00),
-      _buildAmbientWav(146.83, 220.00),
-      _buildAmbientWav(164.81, 246.94),
-      _buildAmbientWav(174.61, 261.63),
-      _buildAmbientWav(196.00, 293.66),
-    ];
   }
 
   Future<void> _configureAudioContext() async {
+    _audioContext = AudioContext(
+      android: const AudioContextAndroid(
+        isSpeakerphoneOn: false,
+        stayAwake: false,
+        contentType: AndroidContentType.sonification,
+        usageType: AndroidUsageType.game,
+        audioFocus: AndroidAudioFocus.none,
+      ),
+      iOS: AudioContextIOS(
+        category: AVAudioSessionCategory.ambient,
+      ),
+    );
     try {
-      final context = AudioContext(
-        android: const AudioContextAndroid(
-          isSpeakerphoneOn: false,
-          stayAwake: false,
-          contentType: AndroidContentType.sonification,
-          usageType: AndroidUsageType.game,
-          audioFocus: AndroidAudioFocus.none,
-        ),
-        iOS: AudioContextIOS(
-          category: AVAudioSessionCategory.ambient,
-        ),
-      );
-      await AudioPlayer.global.setAudioContext(context);
-      await _ambientPlayer.setAudioContext(context);
-      for (final p in _sfxPool) {
-        await p.setAudioContext(context);
-      }
+      await AudioPlayer.global.setAudioContext(_audioContext);
+      await _ambientPlayer.setAudioContext(_audioContext);
     } catch (_) {}
   }
 
@@ -148,36 +136,34 @@ class ProceduralSoundService implements SoundService {
     try {
       await _ambientPlayer.setReleaseMode(ReleaseMode.loop);
       await _ambientPlayer.setVolume(0.16);
-      await _ambientPlayer.play(BytesSource(_ambientMoods[_currentMood]));
+      await _ambientPlayer.play(AssetSource('sfx/bgm.mp3'));
     } catch (_) {
       _ambientStarted = false;
     }
   }
 
   @override
-  Future<void> setPaletteMood(int paletteIndex) async {
-    final idx = paletteIndex.clamp(0, _ambientMoods.length - 1);
-    if (idx == _currentMood) {
-      return;
-    }
-    _currentMood = idx;
-    if (_disposed || _muted || !_ambientStarted) {
-      return;
-    }
-    try {
-      await _ambientPlayer.play(BytesSource(_ambientMoods[_currentMood]));
-    } catch (_) {}
-  }
+  Future<void> setPaletteMood(int paletteIndex) async {}
 
   Future<void> _playSfx(Uint8List bytes, double volume) async {
     if (_disposed || _muted) {
       return;
     }
-    final player = _sfxPool[_sfxIndex];
-    _sfxIndex = (_sfxIndex + 1) % _sfxPool.length;
     try {
-      await player.setVolume(volume.clamp(0.0, 1.0));
-      await player.play(BytesSource(bytes));
+      final vol = volume.clamp(0.0, 1.0);
+      var player = _sfxPlayers[bytes];
+      if (player == null) {
+        player = AudioPlayer();
+        _sfxPlayers[bytes] = player;
+        await player.setAudioContext(_audioContext);
+        await player.setReleaseMode(ReleaseMode.stop);
+        await player.setVolume(vol);
+        await player.play(BytesSource(bytes));
+      } else {
+        await player.setVolume(vol);
+        await player.seek(Duration.zero);
+        await player.resume();
+      }
     } catch (_) {}
   }
 
@@ -214,9 +200,10 @@ class ProceduralSoundService implements SoundService {
     _disposed = true;
     try {
       _ambientPlayer.dispose();
-      for (final p in _sfxPool) {
+      for (final p in _sfxPlayers.values) {
         p.dispose();
       }
+      _sfxPlayers.clear();
     } catch (_) {}
   }
 
@@ -288,26 +275,6 @@ class ProceduralSoundService implements SoundService {
       }
       sum /= freqs.length;
       samples[i] = (sum * attack * decay * 12000).round().clamp(-32767, 32767);
-    }
-    return _encodeWav(samples);
-  }
-
-  Uint8List _buildAmbientWav(double rootFreq, double fifthFreq) {
-    const duration = 4.0;
-    final totalSamples = (_sampleRate * duration).round();
-    final samples = Int16List(totalSamples);
-    final rng = Random(99);
-    double lp = 0.0;
-    for (int i = 0; i < totalSamples; i++) {
-      final t = i / _sampleRate;
-      final pad = sin(2 * pi * rootFreq * t) * 0.55 +
-          sin(2 * pi * fifthFreq * t) * 0.35 +
-          sin(2 * pi * rootFreq * 2.0 * t) * 0.10;
-      final noise = rng.nextDouble() * 2.0 - 1.0;
-      lp = lp * 0.985 + noise * 0.015;
-      final swell = 0.78 + 0.22 * sin(2 * pi * (t / duration));
-      final val = (pad * 0.32 + lp * 0.65) * swell * 9000;
-      samples[i] = val.round().clamp(-32767, 32767);
     }
     return _encodeWav(samples);
   }
